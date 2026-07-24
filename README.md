@@ -2,14 +2,16 @@
 
 ML From Scratch is a small machine-learning library built from first principles with Python and NumPy. The goal is to make the core algorithms readable, testable, and educational rather than to wrap an existing ML framework.
 
-## Supervised Learning : Linear Regression
+## Supervised Learning
+
+### Linear Regression
 
 The first implemented model is `LinearRegression`, found in [ml/linear_regression.py](ml/linear_regression.py). It supports two training strategies:
 
 - `normal_equation`: a closed-form ordinary least squares solution.
 - `gradient_descent`: batch gradient descent with a configurable learning rate, iteration limit, tolerance, and L2 regularization.
 
-### How It Works
+#### How It Works
 
 The model learns a linear function of the form:
 
@@ -21,7 +23,7 @@ where `w` is the coefficient vector and `b` is the intercept. When `fit_intercep
 
 For the normal-equation path, the model solves the regularized least-squares system directly. For the gradient-descent path, it iteratively updates the parameters to minimize mean squared error and stores the objective value after each iteration in `loss_history_`.
 
-### What the Class Exposes
+#### What the Class Exposes
 
 The public API is intentionally small:
 
@@ -36,7 +38,7 @@ After fitting, the model also exposes:
 - `loss_history_`: gradient-descent objective values, or a single final objective value for the closed-form path.
 - `n_iter_`: number of optimization iterations performed.
 
-## Example Usage
+#### Example Usage
 
 ```python
 import numpy as np
@@ -65,6 +67,78 @@ print("r2:", r2)
 print("predictions:", predictions)
 ```
 
+### Logistic Regression
+
+The second implemented model is `LogisticRegression`, found in [ml/logistic_regression.py](ml/logistic_regression.py). It is a binary classifier trained with batch gradient descent and optional L2 regularization.
+
+#### How It Works
+
+Logistic regression models the probability of class 1 with the sigmoid function:
+
+$$
+p(y=1 \mid x) = \sigma(Xw + b)
+$$
+
+where:
+
+$$
+\sigma(z) = \frac{1}{1 + e^{-z}}
+$$
+
+The implementation minimizes binary cross-entropy using gradient descent. To keep the optimization numerically stable, the sigmoid is evaluated in a branch-safe way and the loss computation clips predicted probabilities away from 0 and 1 before taking logarithms. As with linear regression, the intercept is excluded from L2 regularization.
+
+#### What the Class Exposes
+
+The public API mirrors the regression model but is classification-oriented:
+
+- `fit(X, y)`: train the classifier on binary labels encoded as `0` and `1`.
+- `predict_proba(X)`: return class probabilities with shape `(n_samples, 2)`.
+- `predict(X)`: return hard class predictions.
+- `score(X, y)`: return classification accuracy.
+
+After fitting, the model also exposes:
+
+- `coefficients_`: learned weights.
+- `intercept_`: learned intercept term.
+- `classes_`: the class labels seen during training.
+- `loss_history_`: binary cross-entropy values from gradient descent.
+- `n_iter_`: number of optimization iterations performed.
+
+#### Example Usage
+
+```python
+import numpy as np
+
+from ml.logistic_regression import LogisticRegression
+
+X = np.array(
+    [
+        [-2.0, -1.0],
+        [-1.5, -0.5],
+        [-1.0, -1.5],
+        [-0.5, -1.0],
+        [1.0, 1.2],
+        [1.5, 0.8],
+        [2.0, 1.5],
+        [2.5, 2.0],
+    ]
+)
+y = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+
+model = LogisticRegression(learning_rate=0.2, max_iter=5000, tolerance=1e-10)
+model.fit(X, y)
+
+probabilities = model.predict_proba(X)
+predictions = model.predict(X)
+accuracy = model.score(X, y)
+
+print("intercept:", model.intercept_)
+print("coefficients:", model.coefficients_)
+print("probabilities:", probabilities)
+print("predictions:", predictions)
+print("accuracy:", accuracy)
+```
+
 ## Testing
 
 Run the Phase 1 test suite with:
@@ -73,10 +147,17 @@ Run the Phase 1 test suite with:
 python -m pytest tests/test_linear_regression.py
 ```
 
-If you want the performance metrics printed during the run, use:
+Run the Phase 2 test suite with:
+
+```bash
+python -m pytest tests/test_logistic_regression.py
+```
+
+If you want the performance metrics printed during the run, use `-s`:
 
 ```bash
 python -m pytest tests/test_linear_regression.py -s
+python -m pytest tests/test_logistic_regression.py -s
 ```
 
 The tests verify:
@@ -84,14 +165,30 @@ The tests verify:
 - the normal-equation solution against an analytical least-squares solution,
 - gradient-descent convergence toward the closed-form result,
 - correct handling of L2 regularization without penalizing the intercept,
-- and validation errors for invalid input shapes.
+- validation errors for invalid input shapes,
+- logistic-regression convergence on a small binary classification dataset,
+- correct probability output shapes and label predictions,
+- and validation errors for invalid binary-label inputs.
 
 ## Performance and Metrics
 
-For linear regression, the project currently evaluates both correctness and runtime:
+For the current implementation, the project evaluates both correctness and runtime through the tests layer instead of the library layer.
 
-- `score(X, y)` reports $R^2$.
-- `loss_history_` shows optimization progress and final objective value.
-- the tests-only helper in [tests/metrics.py](tests/metrics.py) prints fit time, prediction time, $R^2$, MSE, final objective, and iteration count.
+The reusable helper in [tests/metrics.py](tests/metrics.py) prints the following during `pytest -s` runs:
 
-This keeps performance reporting in the test layer rather than inside the library itself.
+- `fit_time_sec`
+- `predict_time_sec`
+- `r2` for linear regression
+- `mse` for linear regression
+- `accuracy` for logistic regression
+- `final_objective` or `final_loss`
+- `iterations`
+
+These are the measured values from the current synthetic test runs:
+
+| Model               |   Fit time | Predict time |      Primary metric | Final loss/objective | Iterations |
+| ------------------- | ---------: | -----------: | ------------------: | -------------------: | ---------: |
+| Linear regression   | 0.001441 s |   0.000006 s |    $R^2 = 0.999641$ |             0.001283 |        163 |
+| Logistic regression | 0.084873 s |   0.000034 s | Accuracy = 1.000000 |             0.000553 |       5000 |
+
+The linear-regression metrics come from the gradient-descent test in [tests/test_linear_regression.py](tests/test_linear_regression.py), and the logistic-regression metrics come from [tests/test_logistic_regression.py](tests/test_logistic_regression.py). This keeps performance reporting transparent and grounded in the actual implementation.
