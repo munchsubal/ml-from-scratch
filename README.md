@@ -139,6 +139,66 @@ print("predictions:", predictions)
 print("accuracy:", accuracy)
 ```
 
+### K-Nearest Neighbors (KNN)
+
+The third implemented model is `KNNClassifier`, found in [ml/knn.py](ml/knn.py). It is a non-parametric classifier that predicts labels based on nearby training examples in feature space.
+
+#### How It Works
+
+KNN does not learn model weights during training. Instead:
+
+- `fit` stores the training features and labels.
+- for each query point, Euclidean distance is computed to every training point,
+- the `k` closest samples are selected,
+- the predicted class is the majority label among those neighbors.
+
+Tie handling is deterministic: when two or more labels are tied, the smallest label is selected.
+
+#### What the Class Exposes
+
+The public API is intentionally simple:
+
+- `fit(X, y)`: store training data for nearest-neighbor lookup.
+- `predict(X)`: return predicted class labels.
+- `score(X, y)`: return classification accuracy.
+
+After fitting, the model also exposes:
+
+- `classes_`: sorted unique class labels seen during training.
+
+#### Example Usage
+
+```python
+import numpy as np
+
+from ml.knn import KNNClassifier
+
+X_train = np.array(
+    [
+        [0.0, 0.0],
+        [0.0, 1.0],
+        [1.0, 0.0],
+        [1.0, 1.0],
+        [4.0, 4.0],
+        [4.0, 5.0],
+        [5.0, 4.0],
+        [5.0, 5.0],
+    ]
+)
+y_train = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+
+X_test = np.array([[0.2, 0.1], [4.7, 4.8], [0.9, 0.8]])
+
+model = KNNClassifier(n_neighbors=3)
+model.fit(X_train, y_train)
+
+predictions = model.predict(X_test)
+accuracy = model.score(X_test, np.array([0, 1, 0]))
+
+print("predictions:", predictions)
+print("accuracy:", accuracy)
+```
+
 ## Testing
 
 Run the Phase 1 test suite with:
@@ -153,11 +213,18 @@ Run the Phase 2 test suite with:
 python -m pytest tests/test_logistic_regression.py
 ```
 
+Run the Phase 3 test suite with:
+
+```bash
+python -m pytest tests/test_knn.py
+```
+
 If you want the performance metrics printed during the run, use `-s`:
 
 ```bash
 python -m pytest tests/test_linear_regression.py -s
 python -m pytest tests/test_logistic_regression.py -s
+python -m pytest tests/test_knn.py -s
 ```
 
 The tests verify:
@@ -168,7 +235,10 @@ The tests verify:
 - validation errors for invalid input shapes,
 - logistic-regression convergence on a small binary classification dataset,
 - correct probability output shapes and label predictions,
-- and validation errors for invalid binary-label inputs.
+- validation errors for invalid binary-label inputs,
+- KNN predictions on a structured synthetic dataset,
+- deterministic tie-breaking behavior,
+- and validation errors for invalid shapes and invalid k values.
 
 ## Performance and Metrics
 
@@ -180,7 +250,7 @@ The reusable helper in [tests/metrics.py](tests/metrics.py) prints the following
 - `predict_time_sec`
 - `r2` for linear regression
 - `mse` for linear regression
-- `accuracy` for logistic regression
+- `accuracy` for classification models (logistic regression and KNN)
 - `final_objective` or `final_loss`
 - `iterations`
 
@@ -190,5 +260,6 @@ These are the measured values from the current synthetic test runs:
 | ------------------- | ---------: | -----------: | ------------------: | -------------------: | ---------: |
 | Linear regression   | 0.001441 s |   0.000006 s |    $R^2 = 0.999641$ |             0.001283 |        163 |
 | Logistic regression | 0.084873 s |   0.000034 s | Accuracy = 1.000000 |             0.000553 |       5000 |
+| KNN classifier      | 0.000407 s |   0.001061 s | Accuracy = 1.000000 |                  n/a |       None |
 
-The linear-regression metrics come from the gradient-descent test in [tests/test_linear_regression.py](tests/test_linear_regression.py), and the logistic-regression metrics come from [tests/test_logistic_regression.py](tests/test_logistic_regression.py). This keeps performance reporting transparent and grounded in the actual implementation.
+The linear-regression metrics come from the gradient-descent test in [tests/test_linear_regression.py](tests/test_linear_regression.py), the logistic-regression metrics come from [tests/test_logistic_regression.py](tests/test_logistic_regression.py), and the KNN metrics come from [tests/test_knn.py](tests/test_knn.py). This keeps performance reporting transparent and grounded in the actual implementation.

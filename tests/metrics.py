@@ -68,11 +68,14 @@ def print_classification_metrics(
 
     accuracy = float(np.mean(predictions == y_array))
     loss_history = getattr(model, "loss_history_", [])
-    final_loss = float(loss_history[-1]) if loss_history else float("nan")
+    final_loss = float(loss_history[-1]) if loss_history else None
     iterations = getattr(model, "n_iter_", None)
 
     print(f"[{label}] fit_time_sec={fit_time_sec:.6f}")
     print(f"[{label}] predict_time_sec={predict_time_sec:.6f}")
     print(f"[{label}] accuracy={accuracy:.6f}")
-    print(f"[{label}] final_loss={final_loss:.6f}")
+    if final_loss is None:
+        print(f"[{label}] final_loss=n/a")
+    else:
+        print(f"[{label}] final_loss={final_loss:.6f}")
     print(f"[{label}] iterations={iterations}")
