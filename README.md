@@ -199,6 +199,73 @@ print("predictions:", predictions)
 print("accuracy:", accuracy)
 ```
 
+### Decision Tree
+
+The fourth implemented model is `DecisionTreeClassifier`, found in [ml/decision_tree.py](ml/decision_tree.py). It is a binary classification tree built from scratch using Gini impurity and recursive partitioning.
+
+#### How It Works
+
+The tree learns a sequence of threshold-based splits. At each node it:
+
+- computes the Gini impurity of the current labels,
+- evaluates candidate thresholds for every feature,
+- measures impurity reduction for each split,
+- chooses the best split,
+- and recursively builds left and right children.
+
+The implementation stops splitting when one of the stopping criteria is met:
+
+- maximum depth reached,
+- not enough samples to split,
+- or the node is already pure.
+
+Leaf nodes store the majority class. If multiple classes tie, the smallest label is chosen deterministically.
+
+#### What the Class Exposes
+
+The public API is intentionally small:
+
+- `fit(X, y)`: build the tree from labeled training data.
+- `predict(X)`: return class predictions by traversing the tree.
+- `score(X, y)`: return classification accuracy.
+
+After fitting, the model also exposes:
+
+- `root_`: the root node of the tree,
+- `classes_`: the sorted unique class labels seen during training,
+- `n_features_in_`: the number of input features used during fitting.
+
+#### Example Usage
+
+```python
+import numpy as np
+
+from ml.decision_tree import DecisionTreeClassifier
+
+X = np.array(
+    [
+        [1.0, 0.0],
+        [2.0, 0.0],
+        [3.0, 0.0],
+        [4.0, 0.0],
+        [5.0, 0.0],
+        [6.0, 0.0],
+    ]
+)
+y = np.array([0, 0, 0, 1, 1, 1])
+
+model = DecisionTreeClassifier(max_depth=2, min_samples_split=2, min_samples_leaf=1)
+model.fit(X, y)
+
+predictions = model.predict(X)
+accuracy = model.score(X, y)
+
+print("predictions:", predictions)
+print("accuracy:", accuracy)
+print("root feature:", model.root_.feature_index)
+print("root threshold:", model.root_.threshold)
+```
+
 ## Testing
 
 Run the Phase 1 test suite with:
