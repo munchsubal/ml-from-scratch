@@ -39,14 +39,19 @@ def test_normal_equation_matches_analytical_solution() -> None:
 
 def test_gradient_descent_converges_to_closed_form_solution() -> None:
     rng = np.random.default_rng(42)
-    X = rng.normal(size=(200, 3))
-    true_coefficients = np.array([2.5, -1.0, 0.75])
+    X = rng.normal(size=(400, 5))
+    true_coefficients = np.array([2.5, -1.0, 0.75, 1.5, -2.25])
     true_intercept = -3.2
-    noise = rng.normal(scale=0.05, size=200)
+    noise = rng.normal(scale=1.25, size=400)
     y = X @ true_coefficients + true_intercept + noise
 
+    X_train = X[:300]
+    y_train = y[:300]
+    X_test = X[300:]
+    y_test = y[300:]
+
     closed_form = LinearRegression(method="normal_equation")
-    closed_form.fit(X, y)
+    closed_form.fit(X_train, y_train)
 
     gradient_descent = LinearRegression(
         method="gradient_descent",
@@ -56,18 +61,20 @@ def test_gradient_descent_converges_to_closed_form_solution() -> None:
     )
 
     fit_start = perf_counter()
-    gradient_descent.fit(X, y)
+    gradient_descent.fit(X_train, y_train)
     fit_time_sec = perf_counter() - fit_start
 
     predict_start = perf_counter()
-    _ = gradient_descent.predict(X)
+    _ = gradient_descent.predict(X_test)
     predict_time_sec = perf_counter() - predict_start
 
     print_regression_metrics(
         label="linear_regression_gradient_descent",
         model=gradient_descent,
-        X=X,
-        y=y,
+        X_train=X_train,
+        y_train=y_train,
+        X_test=X_test,
+        y_test=y_test,
         fit_time_sec=fit_time_sec,
         predict_time_sec=predict_time_sec,
     )
@@ -78,6 +85,7 @@ def test_gradient_descent_converges_to_closed_form_solution() -> None:
     assert np.allclose(
         gradient_descent.coefficients_, closed_form.coefficients_, atol=1e-2
     )
+    assert gradient_descent.score(X_test, y_test) > 0.85
 
 
 def test_l2_regularization_does_not_penalize_intercept() -> None:

@@ -26,27 +26,37 @@ def print_regression_metrics(
     *,
     label: str,
     model: object,
-    X: ArrayLike,
-    y: ArrayLike,
+    X_train: ArrayLike,
+    y_train: ArrayLike,
+    X_test: ArrayLike,
+    y_test: ArrayLike,
     fit_time_sec: float,
     predict_time_sec: float,
 ) -> None:
-    """Print a compact metrics block for a fitted regression model."""
+    """Print train/test metrics for a fitted regression model."""
 
-    X_array = np.asarray(X, dtype=float)
-    y_array = np.asarray(y, dtype=float)
-    predictions = np.asarray(model.predict(X_array), dtype=float)
+    X_train_array = np.asarray(X_train, dtype=float)
+    y_train_array = np.asarray(y_train, dtype=float)
+    X_test_array = np.asarray(X_test, dtype=float)
+    y_test_array = np.asarray(y_test, dtype=float)
 
-    mse = float(np.mean((y_array - predictions) ** 2))
-    r2 = float(model.score(X_array, y_array))
+    train_predictions = np.asarray(model.predict(X_train_array), dtype=float)
+    test_predictions = np.asarray(model.predict(X_test_array), dtype=float)
+
+    train_mse = float(np.mean((y_train_array - train_predictions) ** 2))
+    test_mse = float(np.mean((y_test_array - test_predictions) ** 2))
+    train_r2 = float(model.score(X_train_array, y_train_array))
+    test_r2 = float(model.score(X_test_array, y_test_array))
     loss_history = getattr(model, "loss_history_", [])
     final_loss = float(loss_history[-1]) if loss_history else float("nan")
     iterations = getattr(model, "n_iter_", None)
 
     print(f"[{label}] fit_time_sec={fit_time_sec:.6f}")
     print(f"[{label}] predict_time_sec={predict_time_sec:.6f}")
-    print(f"[{label}] r2={r2:.6f}")
-    print(f"[{label}] mse={mse:.6f}")
+    print(f"[{label}] train_r2={train_r2:.6f}")
+    print(f"[{label}] test_r2={test_r2:.6f}")
+    print(f"[{label}] train_mse={train_mse:.6f}")
+    print(f"[{label}] test_mse={test_mse:.6f}")
     print(f"[{label}] final_objective={final_loss:.6f}")
     print(f"[{label}] iterations={iterations}")
 
@@ -55,25 +65,33 @@ def print_classification_metrics(
     *,
     label: str,
     model: object,
-    X: ArrayLike,
-    y: ArrayLike,
+    X_train: ArrayLike,
+    y_train: ArrayLike,
+    X_test: ArrayLike,
+    y_test: ArrayLike,
     fit_time_sec: float,
     predict_time_sec: float,
 ) -> None:
-    """Print a compact metrics block for a fitted classification model."""
+    """Print train/test metrics for a fitted classification model."""
 
-    X_array = np.asarray(X, dtype=float)
-    y_array = np.asarray(y)
-    predictions = np.asarray(model.predict(X_array))
+    X_train_array = np.asarray(X_train, dtype=float)
+    y_train_array = np.asarray(y_train)
+    X_test_array = np.asarray(X_test, dtype=float)
+    y_test_array = np.asarray(y_test)
 
-    accuracy = float(np.mean(predictions == y_array))
+    train_predictions = np.asarray(model.predict(X_train_array))
+    test_predictions = np.asarray(model.predict(X_test_array))
+
+    train_accuracy = float(np.mean(train_predictions == y_train_array))
+    test_accuracy = float(np.mean(test_predictions == y_test_array))
     loss_history = getattr(model, "loss_history_", [])
     final_loss = float(loss_history[-1]) if loss_history else None
     iterations = getattr(model, "n_iter_", None)
 
     print(f"[{label}] fit_time_sec={fit_time_sec:.6f}")
     print(f"[{label}] predict_time_sec={predict_time_sec:.6f}")
-    print(f"[{label}] accuracy={accuracy:.6f}")
+    print(f"[{label}] train_accuracy={train_accuracy:.6f}")
+    print(f"[{label}] test_accuracy={test_accuracy:.6f}")
     if final_loss is None:
         print(f"[{label}] final_loss=n/a")
     else:

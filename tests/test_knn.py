@@ -4,56 +4,49 @@ from time import perf_counter
 
 import numpy as np
 import pytest
+from sklearn.datasets import make_moons
 
 from ml.knn import KNNClassifier
 from tests.metrics import print_classification_metrics
 
 
 def test_knn_predicts_expected_labels_and_prints_metrics() -> None:
-    X_train = np.array(
-        [
-            [0.0, 0.0],
-            [0.0, 1.0],
-            [1.0, 0.0],
-            [1.0, 1.0],
-            [4.0, 4.0],
-            [4.0, 5.0],
-            [5.0, 4.0],
-            [5.0, 5.0],
-        ]
-    )
-    y_train = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+    X, y = make_moons(n_samples=400, noise=0.28, random_state=42)
+    X = X.astype(float)
+    y = y.astype(int)
 
-    X_test = np.array(
-        [
-            [0.2, 0.1],
-            [4.7, 4.8],
-            [0.9, 0.8],
-        ]
-    )
-    y_expected = np.array([0, 1, 0])
+    X_train = X[:280]
+    y_train = y[:280]
+    X_test = X[280:]
+    y_test = y[280:]
 
-    model = KNNClassifier(n_neighbors=3)
+    X_eval = X_test[:40]
+    y_eval = y_test[:40]
+
+    model = KNNClassifier(n_neighbors=7)
 
     fit_start = perf_counter()
     model.fit(X_train, y_train)
     fit_time_sec = perf_counter() - fit_start
 
     predict_start = perf_counter()
-    y_pred = model.predict(X_test)
+    y_pred = model.predict(X_eval)
     predict_time_sec = perf_counter() - predict_start
 
     print_classification_metrics(
         label="knn_classifier",
         model=model,
-        X=X_test,
-        y=y_expected,
+        X_train=X_train,
+        y_train=y_train,
+        X_test=X_eval,
+        y_test=y_eval,
         fit_time_sec=fit_time_sec,
         predict_time_sec=predict_time_sec,
     )
 
-    assert np.array_equal(y_pred, y_expected)
-    assert model.score(X_test, y_expected) == pytest.approx(1.0, abs=1e-12)
+    assert y_pred.shape == y_eval.shape
+    assert model.score(X_eval, y_eval) > 0.75
+    assert model.score(X_test, y_test) > 0.8
 
 
 def test_knn_tie_break_is_deterministic() -> None:

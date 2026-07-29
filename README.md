@@ -286,12 +286,19 @@ Run the Phase 3 test suite with:
 python -m pytest tests/test_knn.py
 ```
 
+Run the Phase 4 test suite with:
+
+```bash
+python -m pytest tests/test_decision_tree.py
+```
+
 If you want the performance metrics printed during the run, use `-s`:
 
 ```bash
 python -m pytest tests/test_linear_regression.py -s
 python -m pytest tests/test_logistic_regression.py -s
 python -m pytest tests/test_knn.py -s
+python -m pytest tests/test_decision_tree.py -s
 ```
 
 The tests verify:
@@ -305,28 +312,42 @@ The tests verify:
 - validation errors for invalid binary-label inputs,
 - KNN predictions on a structured synthetic dataset,
 - deterministic tie-breaking behavior,
-- and validation errors for invalid shapes and invalid k values.
+- validation errors for invalid shapes and invalid k values,
+- Decision tree predictions on a hand-checkable threshold dataset,
+- max-depth stopping behavior,
+- and validation errors for invalid inputs and invalid depth values.
 
 ## Performance and Metrics
 
-For the current implementation, the project evaluates both correctness and runtime through the tests layer instead of the library layer.
+For the current implementation, the project evaluates both correctness and runtime through the tests layer instead of the library layer. Each model test uses a deterministic train/test split so the printed metrics reflect held-out performance rather than training-set memorization. The test datasets are generated in the test layer, and scikit-learn is used there only for dataset generation and light preprocessing where appropriate.
 
 The reusable helper in [tests/metrics.py](tests/metrics.py) prints the following during `pytest -s` runs:
 
 - `fit_time_sec`
 - `predict_time_sec`
-- `r2` for linear regression
-- `mse` for linear regression
-- `accuracy` for classification models (logistic regression and KNN)
+- `train_r2` and `test_r2` for linear regression
+- `train_mse` and `test_mse` for linear regression
+- `train_accuracy` and `test_accuracy` for classification models
 - `final_objective` or `final_loss`
 - `iterations`
 
 These are the measured values from the current synthetic test runs:
 
-| Model               |   Fit time | Predict time |      Primary metric | Final loss/objective | Iterations |
-| ------------------- | ---------: | -----------: | ------------------: | -------------------: | ---------: |
-| Linear regression   | 0.001441 s |   0.000006 s |    $R^2 = 0.999641$ |             0.001283 |        163 |
-| Logistic regression | 0.084873 s |   0.000034 s | Accuracy = 1.000000 |             0.000553 |       5000 |
-| KNN classifier      | 0.000407 s |   0.001061 s | Accuracy = 1.000000 |                  n/a |       None |
+| Model               |   Fit time | Predict time |        Train metric |         Test metric | Final loss/objective | Iterations |
+| ------------------- | ---------: | -----------: | ------------------: | ------------------: | -------------------: | ---------: |
+| Linear regression   | 0.001509 s |   0.000007 s |    $R^2 = 0.909546$ |    $R^2 = 0.876207$ |             0.734535 |        151 |
+| Logistic regression | 0.207385 s |   0.000050 s | Accuracy = 0.969643 | Accuracy = 0.979167 |             0.130357 |       5000 |
+| KNN classifier      | 0.000013 s |   0.001099 s | Accuracy = 0.921429 | Accuracy = 0.850000 |                  n/a |       None |
+| Decision tree       | 0.040213 s |   0.000096 s | Accuracy = 0.892857 | Accuracy = 0.833333 |                  n/a |       None |
 
-The linear-regression metrics come from the gradient-descent test in [tests/test_linear_regression.py](tests/test_linear_regression.py), the logistic-regression metrics come from [tests/test_logistic_regression.py](tests/test_logistic_regression.py), and the KNN metrics come from [tests/test_knn.py](tests/test_knn.py). This keeps performance reporting transparent and grounded in the actual implementation.
+The linear-regression metrics come from the gradient-descent test in [tests/test_linear_regression.py](tests/test_linear_regression.py), the logistic-regression metrics come from [tests/test_logistic_regression.py](tests/test_logistic_regression.py), the KNN metrics come from [tests/test_knn.py](tests/test_knn.py), and the decision-tree metrics come from [tests/test_decision_tree.py](tests/test_decision_tree.py). This keeps performance reporting transparent and grounded in the actual implementation.
+
+The evaluation workflow is:
+
+1. Generate or load a synthetic dataset in the test layer.
+2. Split the data deterministically into training and held-out test sets.
+3. Fit the model only on the training portion.
+4. Print training and test metrics with the shared helper in [tests/metrics.py](tests/metrics.py).
+5. Assert the model meets a realistic performance threshold on the held-out split.
+
+This gives a clearer picture of how each implementation behaves on unseen data, while still keeping the benchmarks small, reproducible, and easy to run locally.
