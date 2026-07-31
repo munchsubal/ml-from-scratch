@@ -266,6 +266,72 @@ print("root feature:", model.root_.feature_index)
 print("root threshold:", model.root_.threshold)
 ```
 
+### Random Forest
+
+The fifth implemented model is `RandomForestClassifier`, found in [ml/random_forest.py](ml/random_forest.py). It is an ensemble classifier that combines multiple decision trees trained on bootstrap samples and random feature subsets.
+
+#### How It Works
+
+Each tree in the forest is trained on a bootstrapped version of the training set, which means samples are drawn with replacement. To reduce correlation between trees, each tree also sees only a random subset of the available features. At prediction time, the trees vote for the final class label and the majority label is returned. Ties are resolved deterministically by taking the smallest label among the tied winners.
+
+This is the classic random-forest pattern:
+
+1. bootstrap the data,
+2. sample a random feature subspace,
+3. train a decision tree,
+4. repeat for many trees,
+5. aggregate predictions by majority vote.
+
+#### What the Class Exposes
+
+The public API stays consistent with the other classifiers:
+
+- `fit(X, y)`: train the forest on labeled data.
+- `predict(X)`: return class predictions by majority vote.
+- `score(X, y)`: return classification accuracy.
+
+After fitting, the model also exposes:
+
+- `estimators_`: the fitted decision trees,
+- `feature_indices_`: the feature subset used by each tree,
+- `classes_`: the sorted unique class labels seen during training,
+- `n_features_in_`: the number of input features used during fitting.
+
+#### Example Usage
+
+```python
+import numpy as np
+
+from ml.random_forest import RandomForestClassifier
+
+X = np.array(
+    [
+        [0.0, 0.1],
+        [0.2, 0.3],
+        [1.0, 0.9],
+        [1.2, 1.1],
+        [2.0, 2.1],
+        [2.2, 2.0],
+    ]
+)
+y = np.array([0, 0, 1, 1, 2, 2])
+
+model = RandomForestClassifier(
+    n_estimators=25,
+    max_depth=4,
+    max_features="sqrt",
+    random_state=42,
+)
+model.fit(X, y)
+
+predictions = model.predict(X)
+accuracy = model.score(X, y)
+
+print("predictions:", predictions)
+print("accuracy:", accuracy)
+print("number of trees:", len(model.estimators_))
+```
+
 ## Testing
 
 Run the Phase 1 test suite with:
@@ -292,6 +358,12 @@ Run the Phase 4 test suite with:
 python -m pytest tests/test_decision_tree.py
 ```
 
+Run the Phase 5 test suite with:
+
+```bash
+python -m pytest tests/test_random_forest.py
+```
+
 If you want the performance metrics printed during the run, use `-s`:
 
 ```bash
@@ -299,6 +371,7 @@ python -m pytest tests/test_linear_regression.py -s
 python -m pytest tests/test_logistic_regression.py -s
 python -m pytest tests/test_knn.py -s
 python -m pytest tests/test_decision_tree.py -s
+python -m pytest tests/test_random_forest.py -s
 ```
 
 The tests verify:
@@ -316,6 +389,10 @@ The tests verify:
 - Decision tree predictions on a hand-checkable threshold dataset,
 - max-depth stopping behavior,
 - and validation errors for invalid inputs and invalid depth values.
+- Random forest predictions on a noisy non-linear dataset,
+- bootstrap and feature-subspace ensemble behavior,
+- deterministic seeding and validation errors for invalid parameters,
+- and held-out accuracy on a realistic synthetic benchmark.
 
 ## Performance and Metrics
 
@@ -339,8 +416,11 @@ These are the measured values from the current synthetic test runs:
 | Logistic regression | 0.207385 s |   0.000050 s | Accuracy = 0.969643 | Accuracy = 0.979167 |             0.130357 |       5000 |
 | KNN classifier      | 0.000013 s |   0.001099 s | Accuracy = 0.921429 | Accuracy = 0.850000 |                  n/a |       None |
 | Decision tree       | 0.040213 s |   0.000096 s | Accuracy = 0.892857 | Accuracy = 0.833333 |                  n/a |       None |
+| Random forest       | 0.570637 s |   0.004592 s | Accuracy = 0.945238 | Accuracy = 0.922222 |                  n/a |       None |
 
 The linear-regression metrics come from the gradient-descent test in [tests/test_linear_regression.py](tests/test_linear_regression.py), the logistic-regression metrics come from [tests/test_logistic_regression.py](tests/test_logistic_regression.py), the KNN metrics come from [tests/test_knn.py](tests/test_knn.py), and the decision-tree metrics come from [tests/test_decision_tree.py](tests/test_decision_tree.py). This keeps performance reporting transparent and grounded in the actual implementation.
+
+The random-forest metrics come from [tests/test_random_forest.py](tests/test_random_forest.py), using the same deterministic held-out evaluation workflow.
 
 The evaluation workflow is:
 

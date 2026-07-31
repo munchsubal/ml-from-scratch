@@ -2,6 +2,7 @@
 
 from ml.linear_regression import LinearRegression
 from ml.decision_tree import DecisionTreeClassifier
+from ml.random_forest import RandomForestClassifier
 from ml.logistic_regression import LogisticRegression
 from ml.knn import KNNClassifier
 
@@ -10,4 +11,5 @@ __all__ = [
 	"LogisticRegression",
 	"KNNClassifier",
 	"DecisionTreeClassifier",
+	"RandomForestClassifier",
 ]
