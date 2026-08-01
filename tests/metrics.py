@@ -11,6 +11,7 @@ from time import perf_counter
 
 import numpy as np
 from numpy.typing import ArrayLike
+from sklearn.metrics import adjusted_rand_score
 
 
 def time_call(function: Callable[[], object]) -> tuple[object, float]:
@@ -96,4 +97,42 @@ def print_classification_metrics(
         print(f"[{label}] final_loss=n/a")
     else:
         print(f"[{label}] final_loss={final_loss:.6f}")
+    print(f"[{label}] iterations={iterations}")
+
+
+def print_clustering_metrics(
+    *,
+    label: str,
+    model: object,
+    X_train: ArrayLike,
+    y_train: ArrayLike,
+    X_test: ArrayLike,
+    y_test: ArrayLike,
+    fit_time_sec: float,
+    predict_time_sec: float,
+) -> None:
+    """Print train/test metrics for a fitted clustering model."""
+
+    X_train_array = np.asarray(X_train, dtype=float)
+    y_train_array = np.asarray(y_train)
+    X_test_array = np.asarray(X_test, dtype=float)
+    y_test_array = np.asarray(y_test)
+
+    train_predictions = np.asarray(model.predict(X_train_array))
+    test_predictions = np.asarray(model.predict(X_test_array))
+
+    train_ari = float(adjusted_rand_score(y_train_array, train_predictions))
+    test_ari = float(adjusted_rand_score(y_test_array, test_predictions))
+
+    train_inertia = float(getattr(model, "inertia_", float("nan")))
+    test_distances = np.asarray(model.transform(X_test_array), dtype=float)
+    test_inertia = float(np.sum(np.min(test_distances ** 2, axis=1)))
+    iterations = getattr(model, "n_iter_", None)
+
+    print(f"[{label}] fit_time_sec={fit_time_sec:.6f}")
+    print(f"[{label}] predict_time_sec={predict_time_sec:.6f}")
+    print(f"[{label}] train_ari={train_ari:.6f}")
+    print(f"[{label}] test_ari={test_ari:.6f}")
+    print(f"[{label}] train_inertia={train_inertia:.6f}")
+    print(f"[{label}] test_inertia={test_inertia:.6f}")
     print(f"[{label}] iterations={iterations}")
