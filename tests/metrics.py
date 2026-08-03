@@ -136,3 +136,35 @@ def print_clustering_metrics(
     print(f"[{label}] train_inertia={train_inertia:.6f}")
     print(f"[{label}] test_inertia={test_inertia:.6f}")
     print(f"[{label}] iterations={iterations}")
+
+
+def print_pca_metrics(
+    *,
+    label: str,
+    model: object,
+    X_train: ArrayLike,
+    X_test: ArrayLike,
+    fit_time_sec: float,
+    predict_time_sec: float,
+) -> None:
+    """Print train/test metrics for a fitted PCA model."""
+
+    X_train_array = np.asarray(X_train, dtype=float)
+    X_test_array = np.asarray(X_test, dtype=float)
+
+    train_transformed = np.asarray(model.transform(X_train_array), dtype=float)
+    test_transformed = np.asarray(model.transform(X_test_array), dtype=float)
+
+    train_reconstructed = np.asarray(model.inverse_transform(train_transformed), dtype=float)
+    test_reconstructed = np.asarray(model.inverse_transform(test_transformed), dtype=float)
+
+    train_reconstruction_mse = float(np.mean((X_train_array - train_reconstructed) ** 2))
+    test_reconstruction_mse = float(np.mean((X_test_array - test_reconstructed) ** 2))
+    explained_variance_ratio = getattr(model, "explained_variance_ratio_", np.array([]))
+    cumulative_explained_variance = float(np.sum(explained_variance_ratio))
+
+    print(f"[{label}] fit_time_sec={fit_time_sec:.6f}")
+    print(f"[{label}] predict_time_sec={predict_time_sec:.6f}")
+    print(f"[{label}] train_reconstruction_mse={train_reconstruction_mse:.6f}")
+    print(f"[{label}] test_reconstruction_mse={test_reconstruction_mse:.6f}")
+    print(f"[{label}] cumulative_explained_variance={cumulative_explained_variance:.6f}")

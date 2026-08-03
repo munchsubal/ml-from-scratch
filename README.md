@@ -399,6 +399,71 @@ print("inertia:", model.inertia_)
 print("distances:", distances)
 ```
 
+### Principal Component Analysis
+
+The second implemented unsupervised model is `PCA`, found in [ml/pca.py](ml/pca.py). It reduces dimensionality by projecting data onto the directions of maximum variance.
+
+#### How It Works
+
+The implementation centers the data, computes its singular value decomposition, and keeps the leading principal directions. These directions are orthogonal, ordered by explained variance, and can be used to project data into a lower-dimensional space and reconstruct it back into the original feature space.
+
+The model is fitted with the standard PCA workflow:
+
+1. center the input features,
+2. compute the singular vectors of the centered matrix,
+3. keep the top `n_components` directions,
+4. project data using those directions,
+5. optionally reconstruct with `inverse_transform`.
+
+#### What the Class Exposes
+
+The public API is compact:
+
+- `fit(X)`: learn principal components from unlabeled data.
+- `transform(X)`: project data onto the learned components.
+- `inverse_transform(X)`: reconstruct data from the component space.
+- `fit_transform(X)`: fit the model and return the projected data.
+
+After fitting, the model also exposes:
+
+- `components_`: the learned principal directions,
+- `mean_`: the feature-wise mean used for centering,
+- `explained_variance_`: variance captured by each retained component,
+- `explained_variance_ratio_`: fraction of total variance per component,
+- `singular_values_`: singular values corresponding to the retained directions,
+- `n_components_`: the number of retained components,
+- `n_features_in_`: the number of input features used during fitting.
+
+#### Example Usage
+
+```python
+import numpy as np
+
+from ml.pca import PCA
+
+X = np.array(
+    [
+        [2.5, 2.4, 0.5],
+        [0.5, 0.7, 0.2],
+        [2.2, 2.9, 0.4],
+        [1.9, 2.2, 0.1],
+        [3.1, 3.0, 0.8],
+        [2.3, 2.7, 0.3],
+    ]
+)
+
+model = PCA(n_components=2)
+model.fit(X)
+
+projected = model.transform(X)
+reconstructed = model.inverse_transform(projected)
+
+print("projected:", projected)
+print("components:", model.components_)
+print("explained variance ratio:", model.explained_variance_ratio_)
+print("reconstructed:", reconstructed)
+```
+
 ## Testing
 
 Run the Phase 1 test suite with:
@@ -437,6 +502,12 @@ Run the Phase 6 test suite with:
 python -m pytest tests/test_kmeans.py
 ```
 
+Run the Phase 7 test suite with:
+
+```bash
+python -m pytest tests/test_pca.py
+```
+
 If you want the performance metrics printed during the run, use `-s`:
 
 ```bash
@@ -446,6 +517,7 @@ python -m pytest tests/test_knn.py -s
 python -m pytest tests/test_decision_tree.py -s
 python -m pytest tests/test_random_forest.py -s
 python -m pytest tests/test_kmeans.py -s
+python -m pytest tests/test_pca.py -s
 ```
 
 The tests verify:
@@ -471,6 +543,10 @@ The tests verify:
 - centroid initialization and Lloyd-iteration behavior,
 - deterministic seeding and validation errors for invalid clustering parameters,
 - and adjusted Rand score plus inertia on a held-out split.
+- PCA dimensionality reduction on a correlated synthetic dataset,
+- orthogonal principal components and inverse reconstruction behavior,
+- deterministic validation errors for invalid component counts and shapes,
+- and reconstruction error plus explained variance on a held-out split.
 
 ## Performance and Metrics
 
@@ -488,20 +564,23 @@ The reusable helper in [tests/metrics.py](tests/metrics.py) prints the following
 
 These are the measured values from the current synthetic test runs:
 
-| Model               |   Fit time | Predict time |        Train metric |         Test metric | Final loss/objective | Iterations |
-| ------------------- | ---------: | -----------: | ------------------: | ------------------: | -------------------: | ---------: |
-| Linear regression   | 0.001509 s |   0.000007 s |    $R^2 = 0.909546$ |    $R^2 = 0.876207$ |             0.734535 |        151 |
-| Logistic regression | 0.207385 s |   0.000050 s | Accuracy = 0.969643 | Accuracy = 0.979167 |             0.130357 |       5000 |
-| KNN classifier      | 0.000013 s |   0.001099 s | Accuracy = 0.921429 | Accuracy = 0.850000 |                  n/a |       None |
-| Decision tree       | 0.040213 s |   0.000096 s | Accuracy = 0.892857 | Accuracy = 0.833333 |                  n/a |       None |
-| Random forest       | 0.570637 s |   0.004592 s | Accuracy = 0.945238 | Accuracy = 0.922222 |                  n/a |       None |
-| K-means clustering  | 0.001237 s |   0.000046 s |      ARI = 1.000000 |      ARI = 1.000000 |            11.831401 |          2 |
+| Model               |   Fit time | Predict time |                  Train metric |                   Test metric | Final loss/objective | Iterations |
+| ------------------- | ---------: | -----------: | ----------------------------: | ----------------------------: | -------------------: | ---------: |
+| Linear regression   | 0.001509 s |   0.000007 s |              $R^2 = 0.909546$ |              $R^2 = 0.876207$ |             0.734535 |        151 |
+| Logistic regression | 0.207385 s |   0.000050 s |           Accuracy = 0.969643 |           Accuracy = 0.979167 |             0.130357 |       5000 |
+| KNN classifier      | 0.000013 s |   0.001099 s |           Accuracy = 0.921429 |           Accuracy = 0.850000 |                  n/a |       None |
+| Decision tree       | 0.040213 s |   0.000096 s |           Accuracy = 0.892857 |           Accuracy = 0.833333 |                  n/a |       None |
+| Random forest       | 0.570637 s |   0.004592 s |           Accuracy = 0.945238 |           Accuracy = 0.922222 |                  n/a |       None |
+| K-means clustering  | 0.001237 s |   0.000046 s |                ARI = 1.000000 |                ARI = 1.000000 |            11.831401 |          2 |
+| PCA                 | 0.001457 s |   0.000011 s | Reconstruction MSE = 0.229751 | Reconstruction MSE = 0.221599 |             0.770249 |       None |
 
 The linear-regression metrics come from the gradient-descent test in [tests/test_linear_regression.py](tests/test_linear_regression.py), the logistic-regression metrics come from [tests/test_logistic_regression.py](tests/test_logistic_regression.py), the KNN metrics come from [tests/test_knn.py](tests/test_knn.py), and the decision-tree metrics come from [tests/test_decision_tree.py](tests/test_decision_tree.py). This keeps performance reporting transparent and grounded in the actual implementation.
 
 The random-forest metrics come from [tests/test_random_forest.py](tests/test_random_forest.py), using the same deterministic held-out evaluation workflow.
 
 The k-means metrics come from [tests/test_kmeans.py](tests/test_kmeans.py), and the test prints adjusted Rand scores together with inertia instead of a supervised accuracy metric.
+
+The PCA metrics come from [tests/test_pca.py](tests/test_pca.py), and the test prints reconstruction error together with cumulative explained variance.
 
 The evaluation workflow is:
 
